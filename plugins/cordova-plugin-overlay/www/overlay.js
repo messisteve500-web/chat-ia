@@ -1,9 +1,9 @@
-var exec=require('cordova/exec');
+var exec = require("cordova/exec");
 
-exports.show=function(){
-    exec(null,null,'ChatIAOverlay','show',[]);
+exports.show = function(success, error) {
+    exec(success, error, "ChatIAOverlay", "show", []);
 };
 
-exports.hide=function(){
-    exec(null,null,'ChatIAOverlay','hide',[]);
+exports.hide = function(success, error) {
+    exec(success, error, "ChatIAOverlay", "hide", []);
 };

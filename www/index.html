@@ -3,102 +3,159 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>chat-ia</title>
+<meta name="theme-color" content="#080b16">
+<title>Chat-IA</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
 <header>
-  <div class="brand">✦ CHAT-IA</div>
-  <span class="online">● EN LIGNE</span>
+  <div class="brand"><span>✦</span> CHAT-IA</div>
+  <span class="online">● SYSTÈME ACTIF</span>
 </header>
 
-<nav>
-  <button onclick="page('home')">⌂ Accueil</button>
-  <button onclick="page('access')">◈ Accès</button>
-  <button onclick="page('gemini')">✧ Gemini</button>
-  <button onclick="page('bubble')">◉ Bulle</button>
-</nav>
-
 <main>
+
 <section id="home" class="screen">
-  <small>ASSISTANT INTELLIGENT</small>
-  <h1>La conversation<br><span>du futur.</span></h1>
-  <p>Trois idées pour commencer une belle conversation.</p>
+  <small>VOTRE INTELLIGENCE ARTIFICIELLE</small>
+  <h1>Bienvenue dans<br><span>le futur.</span></h1>
+  <p>Découvrez votre assistant intelligent personnel.</p>
+
   <div class="panel">
-    <h2>Questions suggérées</h2>
+    <div class="section-title">
+      <h2>✧ Suggestions pour vous</h2>
+      <button class="refresh" onclick="refresh()">↻</button>
+    </div>
     <div id="questions"></div>
-    <button onclick="refresh()">↻ Changer les questions</button>
+    <button class="primary" onclick="refresh()">Changer les suggestions</button>
+  </div>
+
+  <div class="panel">
+    <h2>Votre assistant</h2>
+    <p>Posez vos questions et découvrez de nouvelles idées.</p>
+    <button class="primary" onclick="page('assistant')">Ouvrir l'assistant ✦</button>
   </div>
 </section>
 
-<section id="access" class="screen hidden">
-  <small>PARAMÈTRES ANDROID</small>
-  <h1>Autorisations</h1>
+<section id="messages" class="screen hidden">
+  <small>MESSAGERIE CONNECTÉE</small>
+  <h1>Vos <span>messages.</span></h1>
+
   <div class="panel">
-    <h2>Autorisations possibles</h2>
-    <p>• Affichage par-dessus les applications : bulle flottante.</p>
-    <p>• Accès aux notifications : uniquement après ton accord dans Android.</p>
-    <p>• Internet : connexion aux services IA.</p>
-    <p>• Service au premier plan : maintien de la bulle active.</p>
+    <div class="message-source">
+      <span class="source-icon">W</span>
+      <div>
+        <h2>WhatsApp Messenger</h2>
+        <p>Notifications reçues avec autorisation Android.</p>
+      </div>
+    </div>
+    <div class="message-source">
+      <span class="source-icon business">B</span>
+      <div>
+        <h2>WhatsApp Business</h2>
+        <p>Notifications ou connexion officielle à l'API Business.</p>
+      </div>
+    </div>
   </div>
-  <div class="panel warning">
-    <h2>Confidentialité WhatsApp</h2>
-    <p>Une application tierce ne peut pas lire librement toutes les conversations WhatsApp ni contourner leur chiffrement.</p>
-    <p>L'accès aux notifications ne fournit que les informations effectivement publiées dans les notifications. Il ne synchronise pas tout l'historique.</p>
-    <p>Les accès cachés, le contournement des protections et la lecture sans consentement ne sont pas pris en charge.</p>
+
+  <div class="panel">
+    <h2>Boîte de réception</h2>
+    <div id="notificationMessages">
+      <p class="empty">Aucun message synchronisé pour le moment.</p>
+    </div>
+    <p class="muted">La réception réelle nécessite l'activation du service Android d'accès aux notifications.</p>
   </div>
 </section>
 
-<section id="gemini" class="screen hidden">
-  <small>MOTEUR D'INTELLIGENCE</small>
-  <h1>Gemini <span>IA</span></h1>
+<section id="assistant" class="screen hidden">
+  <small>INTELLIGENCE ARTIFICIELLE</small>
+  <h1>Assistant <span>IA.</span></h1>
+
+  <div class="panel chat-panel">
+    <div id="chatMessages">
+      <div class="ai-message">
+        ✦ Bonjour ! Comment puis-je vous aider ?
+      </div>
+    </div>
+    <div class="composer">
+      <input id="messageInput" placeholder="Écrivez votre message..." />
+      <button onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+  <p class="muted">La connexion à Gemini sera configurée séparément avec un serveur sécurisé.</p>
+</section>
+
+<section id="settings" class="screen hidden">
+  <small>PERSONNALISATION</small>
+  <h1>Paramètres <span>IA.</span></h1>
+
   <div class="panel">
-    <label>Thème de conversation</label>
-    <input id="topic" placeholder="Exemple : musique, études, loisirs">
-    <label>Style des questions</label>
-    <select id="style">
-      <option>Naturel et amical</option>
-      <option>Curieux et intéressant</option>
-      <option>Humour léger</option>
-      <option>Discussion profonde</option>
+    <h2>Apparence</h2>
+    <label for="themeSelect">Thème de la fenêtre</label>
+    <select id="themeSelect" onchange="changeTheme(this.value)">
+      <option value="dark">Futuriste sombre</option>
+      <option value="light">Clair</option>
+      <option value="blue">Bleu néon</option>
     </select>
-    <button onclick="suggest()">Générer 3 questions ✧</button>
   </div>
+
   <div class="panel">
-    <h2>Suggestions IA</h2>
-    <div id="suggestions"></div>
+    <h2>Notifications</h2>
+    <label class="setting">
+      <span>Activer les sons</span>
+      <input type="checkbox" id="soundToggle" onchange="toggleSound(this.checked)">
+    </label>
+
+    <label for="soundSelect">Son de notification</label>
+    <select id="soundSelect" onchange="changeSound(this.value)">
+      <option value="default">Son par défaut</option>
+      <option value="soft">Son doux</option>
+      <option value="digital">Son numérique</option>
+      <option value="none">Aucun son</option>
+    </select>
   </div>
-  <p class="muted">Cette première version utilise des suggestions locales. La connexion réelle à Gemini nécessitera une API sécurisée côté serveur.</p>
+
+  <div class="panel">
+    <h2>Bulle flottante</h2>
+    <label for="iconSelect">Icône de la bulle</label>
+    <select id="iconSelect" onchange="changeIcon(this.value)">
+      <option value="✦">Robot futuriste ✦</option>
+      <option value="◉">Cercle ◉</option>
+      <option value="🤖">Robot 🤖</option>
+      <option value="✧">Étoile ✧</option>
+    </select>
+    <button class="primary" onclick="toggleBubble()" id="bubbleButton">
+      ACTIVER LA BULLE
+    </button>
+    <p id="status" class="muted">Bulle désactivée</p>
+  </div>
+
+  <div class="panel">
+    <h2>Autorisations Android</h2>
+    <p>• Affichage par-dessus les applications.</p>
+    <p>• Accès aux notifications WhatsApp.</p>
+    <p>• Notifications et service en arrière-plan.</p>
+    <p>• Connexion Internet.</p>
+    <p class="muted">Les autorisations seront activées depuis les paramètres Android, avec ton accord.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Synchronisation WhatsApp</h2>
+    <p>La synchronisation des notifications et la connexion officielle WhatsApp Business API seront configurées dans les prochaines étapes.</p>
+  </div>
 </section>
 
-<section id="bubble" class="screen hidden">
-  <small>CONTRÔLE DE L'OVERLAY</small>
-  <h1>Bulle <span>flottante</span></h1>
-  <div class="panel bubble-panel">
-    <div class="robot">✦</div>
-    <div>
-      <h2>Assistant chat-ia</h2>
-      <p id="status">Bulle désactivée</p>
-    </div>
-  </div>
-  <div class="panel">
-    <button onclick="toggleBubble()" id="bubbleButton">ACTIVER LA BULLE</button>
-    <p class="muted">L'activation peut demander une autorisation Android.</p>
-  </div>
-  <div class="panel">
-    <h2>Prévisualisation</h2>
-    <button onclick="togglePreview()">Ouvrir / fermer la fenêtre IA</button>
-    <div id="preview" class="preview hidden">
-      <h2>✦ chat-ia</h2>
-      <div id="previewQuestions"></div>
-      <button onclick="refresh()">Changer les questions ↻</button>
-    </div>
-  </div>
-</section>
 </main>
 
-<footer>CHAT-IA • NEURAL ASSISTANT</footer>
+<nav>
+  <button data-page="home" onclick="page('home')">⌂<small>Accueil</small></button>
+  <button data-page="messages" onclick="page('messages')">▤<small>Messages</small></button>
+  <button data-page="assistant" onclick="page('assistant')">✦<small>Assistant</small></button>
+  <button data-page="settings" onclick="page('settings')">⚙<small>Paramètres</small></button>
+</nav>
+
+<footer>CHAT-IA • NEURAL TECHNOLOGY</footer>
+
 <script src="cordova.js"></script>
 <script src="js/app.js"></script>
 </body>

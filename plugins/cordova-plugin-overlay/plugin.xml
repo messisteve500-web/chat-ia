@@ -1,37 +1,50 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0" xmlns:android="http://schemas.android.com/apk/res/android"
- id="com.chatia.overlay" version="1.0.0">
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="com.chatia.overlay"
+        version="1.0.0">
 
- <name>ChatIAOverlay</name>
+    <name>ChatIAOverlay</name>
 
- <js-module src="www/overlay.js" name="Overlay">
-  <clobbers target="cordova.plugins.overlay"/>
- </js-module>
+    <js-module src="www/overlay.js" name="Overlay">
+        <clobbers target="cordova.plugins.overlay"/>
+    </js-module>
 
- <platform name="android">
+    <platform name="android">
 
-  <config-file target="AndroidManifest.xml" parent="/manifest">
-   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-  </config-file>
+        <config-file target="AndroidManifest.xml" parent="/manifest">
+            <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+        </config-file>
 
-  <config-file target="AndroidManifest.xml" parent="/manifest/application">
-   <service
-    android:name="com.chatia.overlay.OverlayService"
-    android:exported="false"/>
-  </config-file>
+        <config-file target="AndroidManifest.xml" parent="/manifest/application">
+            <service
+                android:name="com.chatia.overlay.OverlayService"
+                android:exported="false"
+                android:foregroundServiceType="specialUse">
 
-  <config-file target="res/xml/config.xml" parent="/*">
-   <feature name="ChatIAOverlay">
-    <param name="android-package"
-     value="com.chatia.overlay.OverlayPlugin"/>
-   </feature>
-  </config-file>
+                <property
+                    android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                    android:value="Maintenir la bulle flottante de l'assistant Chat-IA après activation par l'utilisateur."/>
 
-  <source-file src="src/android/OverlayPlugin.java"
-   target-dir="src/com/chatia/overlay"/>
-  <source-file src="src/android/OverlayService.java"
-   target-dir="src/com/chatia/overlay"/>
+            </service>
+        </config-file>
 
- </platform>
+        <config-file target="res/xml/config.xml" parent="/*">
+            <feature name="ChatIAOverlay">
+                <param name="android-package"
+                       value="com.chatia.overlay.OverlayPlugin"/>
+            </feature>
+        </config-file>
+
+        <source-file
+            src="src/android/OverlayPlugin.java"
+            target-dir="src/com/chatia/overlay"/>
+
+        <source-file
+            src="src/android/OverlayService.java"
+            target-dir="src/com/chatia/overlay"/>
+
+    </platform>
 </plugin>
