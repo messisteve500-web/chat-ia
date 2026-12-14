@@ -1,0 +1,9 @@
+{
+  "name": "cordova-plugin-overlay",
+  "version": "1.0.0",
+  "description": "Bulle flottante Android de chat-ia",
+  "cordova": {
+    "id": "com.chatia.overlay",
+    "platforms": ["android"]
+  }
+}

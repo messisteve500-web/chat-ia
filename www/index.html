@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chat-ia</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <div class="brand">✦ CHAT-IA</div>
+  <span class="online">● EN LIGNE</span>
+</header>
+
+<nav>
+  <button onclick="page('home')">⌂ Accueil</button>
+  <button onclick="page('access')">◈ Accès</button>
+  <button onclick="page('gemini')">✧ Gemini</button>
+  <button onclick="page('bubble')">◉ Bulle</button>
+</nav>
+
+<main>
+<section id="home" class="screen">
+  <small>ASSISTANT INTELLIGENT</small>
+  <h1>La conversation<br><span>du futur.</span></h1>
+  <p>Trois idées pour commencer une belle conversation.</p>
+  <div class="panel">
+    <h2>Questions suggérées</h2>
+    <div id="questions"></div>
+    <button onclick="refresh()">↻ Changer les questions</button>
+  </div>
+</section>
+
+<section id="access" class="screen hidden">
+  <small>PARAMÈTRES ANDROID</small>
+  <h1>Autorisations</h1>
+  <div class="panel">
+    <h2>Autorisations possibles</h2>
+    <p>• Affichage par-dessus les applications : bulle flottante.</p>
+    <p>• Accès aux notifications : uniquement après ton accord dans Android.</p>
+    <p>• Internet : connexion aux services IA.</p>
+    <p>• Service au premier plan : maintien de la bulle active.</p>
+  </div>
+  <div class="panel warning">
+    <h2>Confidentialité WhatsApp</h2>
+    <p>Une application tierce ne peut pas lire librement toutes les conversations WhatsApp ni contourner leur chiffrement.</p>
+    <p>L'accès aux notifications ne fournit que les informations effectivement publiées dans les notifications. Il ne synchronise pas tout l'historique.</p>
+    <p>Les accès cachés, le contournement des protections et la lecture sans consentement ne sont pas pris en charge.</p>
+  </div>
+</section>
+
+<section id="gemini" class="screen hidden">
+  <small>MOTEUR D'INTELLIGENCE</small>
+  <h1>Gemini <span>IA</span></h1>
+  <div class="panel">
+    <label>Thème de conversation</label>
+    <input id="topic" placeholder="Exemple : musique, études, loisirs">
+    <label>Style des questions</label>
+    <select id="style">
+      <option>Naturel et amical</option>
+      <option>Curieux et intéressant</option>
+      <option>Humour léger</option>
+      <option>Discussion profonde</option>
+    </select>
+    <button onclick="suggest()">Générer 3 questions ✧</button>
+  </div>
+  <div class="panel">
+    <h2>Suggestions IA</h2>
+    <div id="suggestions"></div>
+  </div>
+  <p class="muted">Cette première version utilise des suggestions locales. La connexion réelle à Gemini nécessitera une API sécurisée côté serveur.</p>
+</section>
+
+<section id="bubble" class="screen hidden">
+  <small>CONTRÔLE DE L'OVERLAY</small>
+  <h1>Bulle <span>flottante</span></h1>
+  <div class="panel bubble-panel">
+    <div class="robot">✦</div>
+    <div>
+      <h2>Assistant chat-ia</h2>
+      <p id="status">Bulle désactivée</p>
+    </div>
+  </div>
+  <div class="panel">
+    <button onclick="toggleBubble()" id="bubbleButton">ACTIVER LA BULLE</button>
+    <p class="muted">L'activation peut demander une autorisation Android.</p>
+  </div>
+  <div class="panel">
+    <h2>Prévisualisation</h2>
+    <button onclick="togglePreview()">Ouvrir / fermer la fenêtre IA</button>
+    <div id="preview" class="preview hidden">
+      <h2>✦ chat-ia</h2>
+      <div id="previewQuestions"></div>
+      <button onclick="refresh()">Changer les questions ↻</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>CHAT-IA • NEURAL ASSISTANT</footer>
+<script src="cordova.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
