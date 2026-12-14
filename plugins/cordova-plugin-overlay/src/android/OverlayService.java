@@ -3,49 +3,41 @@ package com.chatia.overlay;
 import android.app.*;
 import android.content.*;
 import android.content.pm.ServiceInfo;
-import android.graphics.PixelFormat;
 import android.graphics.Color;
+import android.graphics.PixelFormat;
 import android.graphics.drawable.GradientDrawable;
 import android.os.*;
 import android.provider.Settings;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
-import android.content.Context;
 import android.widget.*;
 
 public class OverlayService extends Service {
 
     private WindowManager wm;
-    private View bubble;
-    private View window;
-    private LinearLayout root;
-    private LinearLayout pageContent;
-    private String currentPage = "home";
-    private int themeColor = 0xff111c30;
+    private View bubble, window;
+    private LinearLayout root, pageContent, navigation;
+    private String currentPage = "messages";
 
-    private final String[] questions = {
-        "Quel sujet aimerais-tu découvrir aujourd'hui ?",
-        "Quelle compétence souhaites-tu développer ?",
-        "Quelle destination aimerais-tu visiter ?",
-        "Quelle technologie t'intéresse le plus ?",
-        "Quel est ton projet préféré ?",
-        "Comment imagines-tu le futur de l'IA ?"
+    private final String[] defaults = {
+        "Quel est ton nom ?",
+        "Aide-moi à rédiger un message.",
+        "Donne-moi une information utile."
     };
 
-    private int questionIndex = 0;
+    private final String[] icons = {"🤖", "✦", "◉", "✧"};
+    private final int[] themes = {
+        0xff101827, 0xffedf3fc, 0xff092342
+    };
 
     @Override
     public void onCreate() {
         super.onCreate();
-
-        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        wm = (WindowManager)getSystemService(WINDOW_SERVICE);
 
         if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(
-                41,
-                notification(),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-            );
+            startForeground(41, notification(),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
         } else {
             startForeground(41, notification());
         }
@@ -56,14 +48,9 @@ public class OverlayService extends Service {
 
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel c = new NotificationChannel(
-                channel,
-                "Chat-IA",
-                NotificationManager.IMPORTANCE_LOW
-            );
-
-            ((NotificationManager)getSystemService(
-                NOTIFICATION_SERVICE
-            )).createNotificationChannel(c);
+                channel, "Chat-IA", NotificationManager.IMPORTANCE_LOW);
+            ((NotificationManager)getSystemService(NOTIFICATION_SERVICE))
+                .createNotificationChannel(c);
 
             return new Notification.Builder(this, channel)
                 .setContentTitle("Chat-IA actif")
@@ -80,7 +67,6 @@ public class OverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int id) {
-
         String action = intent == null ? "show" : intent.getAction();
 
         if ("hide".equals(action)) {
@@ -89,40 +75,53 @@ public class OverlayService extends Service {
         } else {
             showBubble();
         }
-
         return START_NOT_STICKY;
     }
 
-    private int dp(float value) {
-        return (int)(value * getResources()
-            .getDisplayMetrics().density);
+    private int dp(float v) {
+        return (int)(v * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private GradientDrawable background(int color, int radius) {
+    private android.content.SharedPreferences prefs() {
+        return getSharedPreferences("chatia_settings", MODE_PRIVATE);
+    }
+
+    private GradientDrawable bg(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);
         d.setCornerRadius(dp(radius));
+        d.setStroke(dp(1), 0xff293954);
         return d;
     }
 
-    private TextView text(String value, int size, int color) {
+    private TextView text(String s, int size, int color) {
         TextView t = new TextView(this);
-        t.setText(value);
+        t.setText(s);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setPadding(dp(8), dp(9), dp(8), dp(9));
+        t.setPadding(dp(10), dp(9), dp(10), dp(9));
         return t;
     }
 
+    private int themeColor() {
+        return prefs().getInt("theme", themes[0]);
+    }
+
+    private boolean lightTheme() {
+        return themeColor() == themes[1];
+    }
+
+    private int foreground() {
+        return lightTheme() ? 0xff17233b : Color.WHITE;
+    }
+
+    private int muted() {
+        return lightTheme() ? 0xff65738b : 0xffa5b5cc;
+    }
+
     private void showBubble() {
-
-        if (Build.VERSION.SDK_INT >= 23 &&
-            !Settings.canDrawOverlays(this)) {
-
-            Intent i = new Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION
-            );
-
+        if (Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+            Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
             stopSelf();
@@ -135,337 +134,241 @@ public class OverlayService extends Service {
             ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
             : WindowManager.LayoutParams.TYPE_PHONE;
 
-        WindowManager.LayoutParams p =
-            new WindowManager.LayoutParams(
-                dp(35),
-                dp(35),
-                type,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-            );
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+            dp(30), dp(30), type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT);
 
         p.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL;
-        p.x = dp(12);
+        p.x = dp(10);
 
-        TextView icon = new TextView(this);
-        icon.setText(getPreferences().getString("icon", "✦"));
-        icon.setTextSize(19);
-        icon.setGravity(Gravity.CENTER);
-        icon.setTextColor(0xff08101c);
-        icon.setBackground(background(0xff67e8f9, 50));
+        TextView b = new TextView(this);
+        b.setText(prefs().getString("icon", "🤖"));
+        b.setTextSize(15);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(bg(0xff67e8f9, 50));
 
-        bubble = icon;
+        bubble = b;
         wm.addView(bubble, p);
-
         bubble.setOnClickListener(v -> toggleWindow(type));
     }
 
-    private android.content.SharedPreferences getPreferences() {
-        return getSharedPreferences("chatia_settings", MODE_PRIVATE);
-    }
-
     private void toggleWindow(int type) {
-
         if (window != null) {
-            try {
-                wm.removeView(window);
-            } catch (Exception ignored) {}
-
+            try { wm.removeView(window); } catch (Exception ignored) {}
             window = null;
             return;
         }
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(13), dp(13), dp(13), dp(10));
+        root.setPadding(dp(12), dp(10), dp(12), dp(8));
+        root.setBackground(bg(themeColor(), 22));
 
-        root.setBackground(background(
-            getPreferences().getInt("theme", 0xff111c30), 23
-        ));
-
-        // Header
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setOrientation(LinearLayout.HORIZONTAL);
 
-        TextView title = text("✦ CHAT-IA", 19, 0xff67e8f9);
+        TextView title = text("🤖 CHAT-IA", 18, 0xff67e8f9);
         title.setTypeface(null, 1);
+        header.addView(title, new LinearLayout.LayoutParams(0, dp(44), 1));
 
-        header.addView(title, new LinearLayout.LayoutParams(
-            0, dp(48), 1
-        ));
-
-        TextView close = text("✕", 20, Color.WHITE);
+        TextView close = text("✕", 20, foreground());
         close.setGravity(Gravity.CENTER);
-        header.addView(close, new LinearLayout.LayoutParams(
-            dp(42), dp(45)
-        ));
-
+        header.addView(close, new LinearLayout.LayoutParams(dp(42), dp(44)));
         close.setOnClickListener(v -> toggleWindow(type));
         root.addView(header);
 
-        // Main content
         ScrollView scroll = new ScrollView(this);
         pageContent = new LinearLayout(this);
         pageContent.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(pageContent);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        root.addView(scroll, new LinearLayout.LayoutParams(
-            -1, 0, 1
-        ));
-
-        // Navigation
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setBackground(background(0xff0a1323, 14));
+        navigation = new LinearLayout(this);
+        navigation.setGravity(Gravity.CENTER);
+        navigation.setBackground(bg(0xff0a1323, 14));
 
         String[][] tabs = {
-            {"⌂", "Accueil", "home"},
             {"▤", "Messages", "messages"},
-            {"✧", "Assistant", "assistant"},
-            {"⚙", "Réglages", "settings"}
+            {"⚙", "Paramètres", "settings"},
+            {"✧", "Questions", "questions"}
         };
 
         for (String[] tab : tabs) {
-            TextView b = text(
-                tab[0] + "\n" + tab[1],
-                11,
-                0xff67e8f9
-            );
-
+            TextView b = text(tab[0] + "\n" + tab[1], 11, 0xff67e8f9);
             b.setGravity(Gravity.CENTER);
-            b.setPadding(dp(2), dp(10), dp(2), dp(10));
-
-            nav.addView(b, new LinearLayout.LayoutParams(
-                0, dp(55), 1
-            ));
-
+            b.setPadding(dp(2), dp(7), dp(2), dp(7));
+            navigation.addView(b, new LinearLayout.LayoutParams(0, dp(52), 1));
             b.setOnClickListener(v -> showPage(tab[2]));
         }
 
-        root.addView(nav);
+        root.addView(navigation);
 
-        int width = Math.min(
-            dp(340),
-            getResources().getDisplayMetrics().widthPixels - dp(24)
-        );
+        int width = Math.min(dp(350),
+            getResources().getDisplayMetrics().widthPixels - dp(20));
 
-        WindowManager.LayoutParams p =
-            new WindowManager.LayoutParams(
-                width,
-                dp(510),
-                type,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                    | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                PixelFormat.TRANSLUCENT
-            );
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(
+            width, dp(510), type,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT);
 
         p.gravity = Gravity.CENTER;
-        p.softInputMode =
-            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+        p.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
 
         window = root;
         wm.addView(window, p);
-
-        showPage("home");
+        showPage(currentPage);
     }
 
-    private void addHeading(String value) {
-        TextView t = text(value, 21, Color.WHITE);
+    private void heading(String s) {
+        TextView t = text(s, 21, foreground());
         t.setTypeface(null, 1);
         pageContent.addView(t);
     }
 
-    private void addDescription(String value) {
-        pageContent.addView(text(value, 13, 0xffa5b5cc));
+    private void description(String s) {
+        pageContent.addView(text(s, 13, muted()));
     }
 
-    private void addButton(String value, Runnable action) {
-        TextView b = text(value, 14, 0xff08101c);
+    private void button(String s, Runnable action) {
+        TextView b = text(s, 14, 0xff08101c);
         b.setGravity(Gravity.CENTER);
         b.setTypeface(null, 1);
-        b.setBackground(background(0xff67e8f9, 12));
-
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1, dp(45));
-
-        p.setMargins(0, dp(7), 0, dp(7));
+        b.setBackground(bg(0xff67e8f9, 12));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(44));
+        p.setMargins(0, dp(5), 0, dp(5));
         pageContent.addView(b, p);
-
         b.setOnClickListener(v -> action.run());
     }
 
     private void showPage(String page) {
-
         currentPage = page;
         pageContent.removeAllViews();
 
-        if ("home".equals(page)) {
-            addHeading("Bienvenue dans Chat-IA");
-            addDescription("Votre assistant intelligent personnel.");
+        if ("messages".equals(page)) {
+            heading("Messages");
+            description("WhatsApp Business");
 
-            addHeading("Suggestions pour vous");
+            TextView card = text(
+                "W   WhatsApp Business\n\n"
+                + "La synchronisation complète des contacts et "
+                + "conversations nécessite une intégration autorisée.\n\n"
+                + "Cette fenêtre ne lit pas automatiquement "
+                + "l'historique privé de WhatsApp.",
+                14, foreground());
+            card.setBackground(bg(0xff17283b, 15));
+            pageContent.addView(card);
 
-            for (int i = 0; i < 3; i++) {
-                final String q =
-                    questions[(questionIndex + i) % questions.length];
-
-                TextView item = text("✧  " + q, 14, Color.WHITE);
-                item.setBackground(background(0xff1b2a40, 13));
-
-                LinearLayout.LayoutParams p =
-                    new LinearLayout.LayoutParams(-1, -2);
-
-                p.setMargins(0, dp(7), 0, dp(7));
-                pageContent.addView(item, p);
-            }
-
-            addButton("↻ Changer les suggestions", () -> {
-                questionIndex = (questionIndex + 3) % questions.length;
-                showPage("home");
+            button("Ouvrir WhatsApp Business", () -> {
+                Intent launch = getPackageManager()
+                    .getLaunchIntentForPackage("com.whatsapp.w4b");
+                if (launch == null) {
+                    Toast.makeText(this,
+                        "WhatsApp Business n'est pas installé.",
+                        Toast.LENGTH_LONG).show();
+                } else {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(launch);
+                }
             });
 
-            addButton("Ouvrir l'assistant", () ->
-                showPage("assistant")
-            );
-        }
-
-        else if ("messages".equals(page)) {
-            addHeading("Messagerie");
-            addDescription("Vos notifications accessibles.");
-
-            addButton("WhatsApp Messenger", () ->
-                Toast.makeText(this,
-                    "La réception nécessite l'autorisation de notifications.",
-                    Toast.LENGTH_LONG).show()
-            );
-
-            addButton("WhatsApp Business", () ->
-                Toast.makeText(this,
-                    "Connexion officielle Business API à configurer.",
-                    Toast.LENGTH_LONG).show()
-            );
-
-            addDescription(
-                "Aucun historique complet n'est accessible automatiquement. "
-                + "Les notifications autorisées pourront être affichées "
-                + "après installation du service correspondant."
-            );
-        }
-
-        else if ("assistant".equals(page)) {
-            addHeading("Assistant IA");
-            addDescription("Espace de conversation");
-
-            EditText input = new EditText(this);
-            input.setSingleLine(false);
-            input.setMinLines(2);
-            input.setTextColor(Color.WHITE);
-            input.setHintTextColor(0xff9baac2);
-            input.setHint("Écrivez votre message...");
-            input.setPadding(dp(12), dp(12), dp(12), dp(12));
-            input.setBackground(background(0xff0a1323, 12));
-
-            pageContent.addView(input);
-
-            addButton("Envoyer ➤", () -> {
-                String message = input.getText().toString().trim();
-
-                if (message.isEmpty()) return;
-
-                Toast.makeText(this,
-                    "Message prêt. Connexion au moteur IA à configurer.",
-                    Toast.LENGTH_LONG).show();
-
-                input.setText("");
-            });
-
-            addDescription(
-                "La connexion réelle à Gemini sera ajoutée "
-                + "avec un serveur sécurisé."
-            );
+            description("Les messages accessibles via un service "
+                + "de notifications autorisé pourront être ajoutés "
+                + "dans une prochaine intégration.");
         }
 
         else if ("settings".equals(page)) {
-            addHeading("Personnalisation");
+            heading("Paramètres");
+            description("Personnaliser la fenêtre flottante");
 
-            addDescription("Thème de la fenêtre");
+            heading("Icône de la bulle");
+            for (String icon : icons) {
+                button(icon + "   Utiliser cette icône", () -> setIcon(icon));
+            }
 
-            addButton("Thème sombre", () -> setTheme(0xff111c30));
-            addButton("Thème bleu", () -> setTheme(0xff092342));
-            addButton("Thème clair", () -> setTheme(0xff34435b));
+            heading("Thème");
+            button("🌑 Sombre", () -> setTheme(themes[0]));
+            button("☀ Clair", () -> setTheme(themes[1]));
+            button("🔵 Bleu néon", () -> setTheme(themes[2]));
 
-            addDescription("Icône de la bulle");
+            description("La bulle mesure 30 × 30 dp.");
+        }
 
-            addButton("✦ Robot futuriste", () -> setIcon("✦"));
-            addButton("◉ Cercle", () -> setIcon("◉"));
-            addButton("✧ Étoile", () -> setIcon("✧"));
+        else if ("questions".equals(page)) {
+            heading("Questions rapides");
+            description("Modifie chaque question puis enregistre.");
 
-            addDescription("Notifications sonores");
+            EditText[] fields = new EditText[3];
 
-            CheckBox sound = new CheckBox(this);
-            sound.setText("Activer les sons");
-            sound.setTextColor(Color.WHITE);
-            sound.setChecked(
-                getPreferences().getBoolean("sound", true)
-            );
+            for (int i = 0; i < 3; i++) {
+                final int index = i;
+                String value = prefs().getString("question" + i, defaults[i]);
 
-            pageContent.addView(sound);
+                TextView label = text("Question " + (i + 1), 14, 0xff67e8f9);
+                pageContent.addView(label);
 
-            sound.setOnCheckedChangeListener((v, checked) ->
-                getPreferences().edit()
-                    .putBoolean("sound", checked).apply()
-            );
+                EditText edit = new EditText(this);
+                edit.setText(value);
+                edit.setTextColor(foreground());
+                edit.setHintTextColor(muted());
+                edit.setHint("Saisir une question");
+                edit.setTextSize(14);
+                edit.setPadding(dp(10), dp(8), dp(10), dp(8));
+                edit.setBackground(bg(0xff17283b, 12));
+                pageContent.addView(edit);
+                fields[i] = edit;
 
-            addButton("Son par défaut", () -> selectSound("default"));
-            addButton("Son doux", () -> selectSound("soft"));
-            addButton("Son numérique", () -> selectSound("digital"));
-            addButton("Sans son", () -> selectSound("none"));
+                button("📋 Copier la question " + (i + 1), () -> {
+                    String q = fields[index].getText().toString();
+                    if (q.trim().isEmpty()) return;
+                    android.content.ClipboardManager clipboard =
+                        (android.content.ClipboardManager)
+                        getSystemService(CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(
+                        ClipData.newPlainText("Question Chat-IA", q));
+                    Toast.makeText(this, "Question copiée",
+                        Toast.LENGTH_SHORT).show();
+                });
+            }
 
-            addDescription(
-                "Les autorisations Android doivent être accordées "
-                + "explicitement dans les paramètres du téléphone."
-            );
+            button("💾 Enregistrer les 3 questions", () -> {
+                android.content.SharedPreferences.Editor e = prefs().edit();
+                for (int i = 0; i < 3; i++) {
+                    String q = fields[i].getText().toString().trim();
+                    if (!q.isEmpty()) e.putString("question" + i, q);
+                }
+                e.apply();
+                Toast.makeText(this, "Questions enregistrées",
+                    Toast.LENGTH_SHORT).show();
+            });
         }
     }
 
     private void setTheme(int color) {
-        getPreferences().edit().putInt("theme", color).apply();
-
-        if (root != null) {
-            root.setBackground(background(color, 23));
-        }
+        prefs().edit().putInt("theme", color).apply();
+        if (root != null) root.setBackground(bg(color, 22));
+        showPage(currentPage);
     }
 
     private void setIcon(String icon) {
-        getPreferences().edit().putString("icon", icon).apply();
-
+        prefs().edit().putString("icon", icon).apply();
         if (bubble instanceof TextView) {
             ((TextView)bubble).setText(icon);
         }
-    }
-
-    private void selectSound(String sound) {
-        getPreferences().edit().putString("sound", sound).apply();
-
-        Toast.makeText(this,
-            "Son sélectionné : " + sound,
-            Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "Icône modifiée", Toast.LENGTH_SHORT).show();
     }
 
     private void removeViews() {
-        try {
-            if (window != null) wm.removeView(window);
-        } catch (Exception ignored) {}
-
-        try {
-            if (bubble != null) wm.removeView(bubble);
-        } catch (Exception ignored) {}
-
+        try { if (window != null) wm.removeView(window); }
+        catch (Exception ignored) {}
+        try { if (bubble != null) wm.removeView(bubble); }
+        catch (Exception ignored) {}
         window = null;
         bubble = null;
         root = null;
         pageContent = null;
+        navigation = null;
     }
 
     @Override
